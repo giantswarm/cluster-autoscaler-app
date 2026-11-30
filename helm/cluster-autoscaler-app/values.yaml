@@ -103,6 +103,14 @@ podMonitor:
   # -- Add extra labels to the PodMonitor resource
   additionalLabels: {}
 
+ciliumNetworkPolicy:
+  # -- Render a CiliumNetworkPolicy. When false, a plain NetworkPolicy is rendered instead.
+  enabled: true
+  # -- Replaces the default CiliumNetworkPolicy egress rules when set.
+  egress: []
+  # -- Replaces the default CiliumNetworkPolicy ingress rules when set.
+  ingress: []
+
 # Below are configuration values that you should not overwrite or set yourself.
 
 # -- Provider the cluster is running on.

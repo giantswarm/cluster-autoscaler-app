@@ -14,6 +14,9 @@ A Helm chart for the Cluster Autoscaler.
 | azure.managedIdentity | bool | `true` | If the VMSS instances' managed identity should be used or not. |
 | azure.subscriptionID | string | `""` | ID of the subscription the VMSSs are contained in. |
 | azure.vmType | string | `"VMSS"` | Azure VM type. |
+| ciliumNetworkPolicy.egress | list | `[]` | Replaces the default CiliumNetworkPolicy egress rules when set. |
+| ciliumNetworkPolicy.enabled | bool | `true` | Render a CiliumNetworkPolicy. When false, a plain NetworkPolicy is rendered instead. |
+| ciliumNetworkPolicy.ingress | list | `[]` | Replaces the default CiliumNetworkPolicy ingress rules when set. |
 | cluster.proxy | object | `{"http":"","https":"","noProxy":""}` | Global proxy settings. This value is set automatically. Do not overwrite it. |
 | clusterAPI.autoDiscovery.labels | list | `[]` | Label filters for CAPI autodiscovery (list of {key: "", value: ""} maps). |
 | clusterAPI.autoDiscovery.namespace | string | `""` | Namespace filter for CAPI autodiscovery. Defaults to the Release namespace if not set. |

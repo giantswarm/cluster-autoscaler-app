@@ -1,3 +1,106 @@
+{{- $azure := and (not .Values.clusterAPI.enabled) (eq .Values.provider "azure") }}
+{{- $needsDNS := not (has .Release.Namespace (list "kube-system" "giantswarm")) }}
+{{- $_ := merge .Values.proxy .Values.cluster.proxy }}
+{{- $proxyPorts := list }}
+{{- if and .Values.proxy.http .Values.proxy.https .Values.proxy.noProxy }}
+{{- range (list .Values.proxy.http .Values.proxy.https) }}
+{{- $url := urlParse . }}
+{{- $proxyPorts = append $proxyPorts (regexFind "[0-9]+$" $url.host | default (ternary "443" "80" (eq $url.scheme "https"))) }}
+{{- end }}
+{{- end }}
+{{- $proxyPorts = $proxyPorts | uniq }}
+{{- if .Values.ciliumNetworkPolicy.enabled }}
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ include "cluster-autoscaler.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "cluster-autoscaler.labels" . | nindent 4 }}
+spec:
+  endpointSelector:
+    matchLabels:
+      {{- include "cluster-autoscaler.selectorLabels" . | nindent 6 }}
+  egress:
+  {{- with .Values.ciliumNetworkPolicy.egress }}
+    {{- toYaml . | nindent 4 }}
+  {{- else }}
+    # Watches pods and nodes, and in Cluster API mode the Cluster API resources.
+    - toEntities:
+        - kube-apiserver
+    {{- if .Values.clusterAPI.enabled }}
+    # API server of the workload cluster, reached through the kubeconfig Secret.
+    - toEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "6443"
+              protocol: TCP
+    {{- else }}
+    # Cloud provider APIs that resize the node groups (AWS Auto Scaling, EC2 and STS, or Azure Resource Manager).
+    - toEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    {{- end }}
+    {{- if $azure }}
+    # Azure Instance Metadata Service, for managed identity tokens.
+    - toCIDR:
+        - 169.254.169.254/32
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+    {{- end }}
+    {{- with $proxyPorts }}
+    # HTTP(S) proxy from the proxy values.
+    - toEntities:
+        - world
+      toPorts:
+        - ports:
+          {{- range . }}
+            - port: {{ . | quote }}
+              protocol: TCP
+          {{- end }}
+    {{- end }}
+    {{- if $needsDNS }}
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: coredns
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: k8s-dns-node-cache
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+            - port: "1053"
+              protocol: ANY
+    {{- end }}
+  {{- end }}
+  ingress:
+  {{- with .Values.ciliumNetworkPolicy.ingress }}
+    {{- toYaml . | nindent 4 }}
+  {{- else }}
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: alloy
+            app.kubernetes.io/instance: alloy-metrics
+      toPorts:
+        - ports:
+            - port: "8085"
+              protocol: TCP
+  {{- end }}
+{{- else }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -13,8 +116,44 @@ spec:
   - Ingress
   - Egress
   ingress:
-  - ports:
-    - protocol: TCP
-      port: 8085
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: alloy
+          app.kubernetes.io/instance: alloy-metrics
+    ports:
+    - port: 8085
+      protocol: TCP
   egress:
-  - {}
+  - ports:
+    - port: 443
+      protocol: TCP
+    - port: 6443
+      protocol: TCP
+    {{- range $proxyPorts }}
+    - port: {{ . }}
+      protocol: TCP
+    {{- end }}
+  {{- if $azure }}
+  - to:
+    - ipBlock:
+        cidr: 169.254.169.254/32
+    ports:
+    - port: 80
+      protocol: TCP
+  {{- end }}
+  {{- if $needsDNS }}
+  - ports:
+    - port: 53
+      protocol: UDP
+    - port: 53
+      protocol: TCP
+    - port: 1053
+      protocol: UDP
+    - port: 1053
+      protocol: TCP
+  {{- end }}
+{{- end }}
