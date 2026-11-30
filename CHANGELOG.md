@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-11-30
+
 ### Changed
 
 - Replace the allow-all network policy with a CiliumNetworkPolicy that only allows the API servers, the cloud provider APIs and metrics scraping by the monitoring agent. The plain NetworkPolicy remains as fallback when `ciliumNetworkPolicy.enabled` is false.
@@ -569,7 +571,8 @@ Note that with this release we start to align the versioning scheme to the upstr
 
 - Extend configuration options to allow users to tune the Cluster Autoscaler in deep.
 
-[Unreleased]: https://github.com/giantswarm/cluster-autoscaler-app/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/giantswarm/cluster-autoscaler-app/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/giantswarm/cluster-autoscaler-app/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/giantswarm/cluster-autoscaler-app/compare/v2.1.2...v2.2.0
 [2.1.2]: https://github.com/giantswarm/cluster-autoscaler-app/compare/v2.1.1...v2.1.2
 [2.1.1]: https://github.com/giantswarm/cluster-autoscaler-app/compare/v2.1.0...v2.1.1
