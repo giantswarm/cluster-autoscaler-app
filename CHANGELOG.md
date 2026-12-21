@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Replace the allow-all network policy with a CiliumNetworkPolicy that only allows the API servers, the cloud provider APIs and metrics scraping by the monitoring agent. The plain NetworkPolicy remains as fallback when `ciliumNetworkPolicy.enabled` is false.
 
+### Fixed
+
+- Replace the deprecated VPA `updateMode: Auto` with `InPlaceOrRecreate`, which resizes the pod in place when it can and recreates it otherwise.
+
 ## [2.2.0] - 2026-11-12
 
 ### Changed
