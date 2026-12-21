@@ -18,4 +18,4 @@ spec:
       minAllowed:
         {{- toYaml .Values.autoscaling.minAllowed | nindent 8 }}
   updatePolicy:
-    updateMode: Recreate
+    updateMode: InPlaceOrRecreate
